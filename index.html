@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pomodoro Clock</title>
+<style>
+  body {
+    margin: 0;
+    background: #222;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Arial, sans-serif;
+  }
+  .container {
+    width: 220px;
+    height: 460px;
+    background: rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    overflow: hidden;
+    color: white;
+    user-select: none;
+  }
+  .upper {
+    flex: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 4rem;
+    background: rgba(255, 255, 255, 0.15);
+  }
+  .lower {
+    flex: 3;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    background: rgba(0, 0, 0, 0.3);
+  }
+  .time-control {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .time-label {
+    font-size: 1.2rem;
+    width: 70px;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+  }
+  button.control-btn {
+    background: #444;
+    border: none;
+    color: white;
+    font-size: 1.5rem;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    border-radius: 4px;
+    user-select: none;
+  }
+  button.control-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .bottom-buttons {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+  }
+  button.main-btn {
+    flex: 1;
+    margin: 0 5px;
+    background: #333;
+    border: none;
+    padding: 10px;
+    font-size: 1.1rem;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  button.main-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="upper" id="timeDisplay">25:00</div>
+  <div class="lower">
+    <div class="time-control">
+      <div class="time-label">Session</div>
+      <div class="controls">
+        <button class="control-btn" id="session-decrease">-</button>
+        <div id="session-length">25</div>
+        <button class="control-btn" id="session-increase">+</button>
+      </div>
+    </div>
+    <div class="time-control">
+      <div class="time-label">Break</div>
+      <div class="controls">
+        <button class="control-btn" id="break-decrease">-</button>
+        <div id="break-length">5</div>
+        <button class="control-btn" id="break-increase">+</button>
+      </div>
+    </div>
+    <div class="bottom-buttons">
+      <button class="main-btn" id="startBtn">Start</button>
+      <button class="main-btn" id="resetBtn" disabled>Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sessionDecrease = document.getElementById('session-decrease');
+  const sessionIncrease = document.getElementById('session-increase');
+  const breakDecrease = document.getElementById('break-decrease');
+  const breakIncrease = document.getElementById('break-increase');
+  const sessionLengthDisplay = document.getElementById('session-length');
+  const breakLengthDisplay = document.getElementById('break-length');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  let sessionLength = 25; 
+  let breakLength = 5;    
+  let timer = null;
+  let running = false;
+  let isSession = true;
+  let remainingSeconds = sessionLength * 60;
+
+  function updateTimeDisplay(seconds) {
+    const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const secs = (seconds % 60).toString().padStart(2, '0');
+    timeDisplay.textContent = `${mins}:${secs}`;
+  }
+
+  function updateControlsState() {
+    sessionDecrease.disabled = running;
+    sessionIncrease.disabled = running;
+    breakDecrease.disabled = running;
+    breakIncrease.disabled = running;
+    resetBtn.disabled = !running;
+  }
+
+  function startTimer() {
+    if (running) return;
+    running = true;
+    startBtn.textContent = 'Stop';
+    startBtn.style.backgroundColor = 'red';
+    resetBtn.disabled = false;
+    updateControlsState();
+
+    timer = setInterval(() => {
+      remainingSeconds--;
+      if (remainingSeconds < 0) {
+        
+        isSession = !isSession;
+        remainingSeconds = (isSession ? sessionLength : breakLength) * 60;
+      }
+      updateTimeDisplay(remainingSeconds);
+    }, 1000);
+  }
+
+  function stopTimer() {
+    running = false;
+    clearInterval(timer);
+    timer = null;
+    startBtn.textContent = 'Start';
+    startBtn.style.backgroundColor = '';
+    resetBtn.disabled = false;
+    updateControlsState();
+  }
+
+  function resetTimer() {
+    if (timer) clearInterval(timer);
+    running = false;
+    isSession = true;
+    remainingSeconds = sessionLength * 60;
+    updateTimeDisplay(remainingSeconds);
+    startBtn.textContent = 'Start';
+    startBtn.style.backgroundColor = '';
+    resetBtn.disabled = true;
+    updateControlsState();
+  }
+
+  
+  updateTimeDisplay(remainingSeconds);
+  updateControlsState();
+
+  
+  sessionDecrease.addEventListener('click', () => {
+    if (sessionLength > 0) {
+      sessionLength--;
+      sessionLengthDisplay.textContent = sessionLength;
+      if (isSession && !running) {
+        remainingSeconds = sessionLength * 60;
+        updateTimeDisplay(remainingSeconds);
+      }
+    }
+  });
+
+  sessionIncrease.addEventListener('click', () => {
+    sessionLength++;
+    sessionLengthDisplay.textContent = sessionLength;
+    if (isSession && !running) {
+      remainingSeconds = sessionLength * 60;
+      updateTimeDisplay(remainingSeconds);
+    }
+  });
+
+  breakDecrease.addEventListener('click', () => {
+    if (breakLength > 0) {
+      breakLength--;
+      breakLengthDisplay.textContent = breakLength;
+      if (!isSession && !running) {
+        remainingSeconds = breakLength * 60;
+        updateTimeDisplay(remainingSeconds);
+      }
+    }
+  });
+
+  breakIncrease.addEventListener('click', () => {
+    breakLength++;
+    breakLengthDisplay.textContent = breakLength;
+    if (!isSession && !running) {
+      remainingSeconds = breakLength * 60;
+      updateTimeDisplay(remainingSeconds);
+    }
+  });
+
+  startBtn.addEventListener('click', () => {
+    if (!running) {
+      startTimer();
+    } else {
+      stopTimer();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    resetTimer();
+  });
+</script>
+
+</body>
+</html>
